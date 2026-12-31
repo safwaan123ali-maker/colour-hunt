@@ -2873,6 +2873,9 @@ $('pplay').addEventListener('pointermove',e=>{const t=touch[e.pointerId];if(!t)r
 for(const k of['pointerup','pointercancel'])$('pplay').addEventListener(k,e=>{const t=touch[e.pointerId];delete touch[e.pointerId];if(t&&t.left){pad.i[0]=pad.i[1]=0;$('pknob').style.transform='';$('pstick').style.cssText='';padSend()}});
 $('proles').onclick=e=>{const b=e.target.closest('button');if(b){pad.role=+b.dataset.i;padRoles();padSend()}};
 $('pgo').onclick=()=>{audio();store.set('riviera-name',$('pn').value.trim());pad.joined=1;padSend();$('pgo').disabled=true;$('pgo').textContent='Joining...';try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch{}};$('pn').oninput=()=>padSend();
+/* iPhone browsers ignore "no zoom", and two thumbs on the screen look like a pinch. Stop that while playing */
+for(const t of['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(t,e=>{if(isPad)e.preventDefault()},{passive:false});
+for(const id of['pplay','ppan'])for(const t of['touchstart','touchmove','touchend'])$(id).addEventListener(t,e=>{if(e.cancelable)e.preventDefault()},{passive:false});
 function setPad(on){isPad=on;$('pad').hidden=!on;$('menu').hidden=on;if(on){$('pn').value=$('pn').value||store.get('riviera-name')||'';padRoles();room?.presence({m:null,pl:null,k:'idle'}).catch(()=>{})}else{pad.joined=0;lastTell='';room?.presence({i:null,a:null,id:null,n:null,r:null}).catch(()=>{});layout(0);drawLobby()}room&&heard(room.peers())}
 $('tophone').onclick=()=>{lobby=[];setPad(true)};$('toscreen').onclick=()=>{if(boot3d())setPad(false)};
 const phone=matchMedia('(pointer:coarse)').matches&&min(screen.width,screen.height)<600;
