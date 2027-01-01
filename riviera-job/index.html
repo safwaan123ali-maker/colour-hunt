@@ -2646,20 +2646,57 @@ const FAC=[0,1,2,3].map(k=>{const paint=mode=>canvas(512,512,g=>{const r=rng(11+
 function pickc(r,a){return a[floor(r()*a.length)]}
 /* shop fronts and signs on one sheet */
 const SHOPS=['CAFÉ AZUR','TABAC','BOULANGERIE','CINÉMA LUX','PHARMACIE','DISCO 76','GLACES','HÔTEL MISTRAL','PIZZERIA','LIBRAIRIE','MODE PARIS','GARAGE','FLEURS','BAR DU PORT','PHOTO','RADIO TV'],SC=['#e2407a','#1689b8','#c9552f','#7a3fb0','#2a9d5f','#d32f6a','#2fa6a0','#b8860b','#c0392b','#34495e','#9b59b6','#d35400','#3c9a72','#1f5f8b','#444','#5b4ba0'];
+// Double-sided enamel signs, one atlas shared by every block.
+const blades=new Tiles();
+const enamel=lit=>canvas(1024,1024,g=>{
+ SHOPS.forEach((name,i)=>{
+  g.save();g.translate(i%4*256,(i>>2)*256);
+  g.fillStyle=lit?'#080607':SC[i];g.fillRect(0,0,256,256);
+  g.fillStyle=lit?'#171516':'#18252c';g.fillRect(10,10,236,236);
+  g.strokeStyle=lit?SC[i]:'#e6be7d';g.lineWidth=6;g.strokeRect(18,18,220,220);
+  g.strokeStyle=lit?'#ffcc88':'#fff4da';g.lineWidth=2;g.strokeRect(28,28,200,200);
+  g.fillStyle=lit?'#ffd29a':'#fff1d8';g.textAlign='center';
+  if(i===4){g.fillStyle='#5beb95';g.fillRect(106,53,44,114);g.fillRect(71,88,114,44)}
+  else{g.font='bold 116px Georgia,serif';g.fillText(name.split(' ').map(w=>w[0]).join(''),128,147,168)}
+  g.font='bold 25px sans-serif';g.fillText(name,128,201,178);g.restore();
+ })
+});
+const bladeM=new T.MeshStandardMaterial({map:enamel(false),emissiveMap:enamel(true),emissive:0xffffff,roughness:.36,metalness:.16});
+litMats.push(bladeM);
 const shopT=lit=>canvas(2048,512,g=>{const r=rng(3);g.fillStyle=lit?'#000':'#6b6258';g.fillRect(0,0,2048,512);SHOPS.forEach((n,i)=>{const x=(i%8)*256,y=(i>>3)*256;if(!lit){g.fillStyle='#4a4038';g.fillRect(x,y,256,256);g.fillStyle='#d8cbb5';g.fillRect(x,y,256,10);g.fillRect(x,y,8,256);g.fillRect(x+248,y,8,256)}
   g.fillStyle=lit?SC[i]:SC[i];if(!lit)g.fillRect(x+8,y+10,240,54);g.font='bold '+(n.length>9?28:36)+'px Georgia,serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle=lit?'#ffe9c0':'#fff';g.fillText(n,x+128,y+39);
   const gr=g.createLinearGradient(0,y+80,0,y+240);if(lit){gr.addColorStop(0,'#c98a45');gr.addColorStop(1,'#3a2412')}else{gr.addColorStop(0,'#ffdca0');gr.addColorStop(.5,'#8a6a4a');gr.addColorStop(1,'#2c2620')}g.fillStyle=gr;g.fillRect(x+18,y+78,140,150);g.fillRect(x+172,y+78,62,170);const stock=rng(412+i);
-  for(let j=0;j<3;j++){
-   for(let q=0;q<12;q++){
-    const h=6+stock()*19,C=pickc(stock,['#b35c38','#dcaa49','#68919a','#f2e4c7','#678159']);
-    g.fillStyle=lit?'#140c0b99':C;g.fillRect(x+22+q*11,y+219-j*33-h,5+stock()*5,h);
+  // Shop-specific displays in both diffuse and light maps.
+  const rect=(c,u,v,w,h)=>{g.fillStyle=c;g.fillRect(x+u,y+v,w,h)};
+  rect(lit?'#4a281a':'#3c3531',18,94,140,134);
+  if([3,5,12,14,15].includes(i)){
+   for(let j=0;j<3;j++){
+    const u=23+44*j;
+    rect('#161721',u,125,40,84);rect(SC[(i+j*3)%16],u+2,127,36,80);
+    rect('#ffe5bb',u+5,132,30,3);rect('#251d2a',u+6,179,28,14);
+    g.fillStyle='#f3b06d';g.beginPath();g.arc(x+u+20,y+154,12,0,PI*2);g.fill();
+    rect('#ffdeb2',u+6,198,27,2);
    }
-   g.fillStyle=lit?'#180f0a':'#352922';g.fillRect(x+18,y+219-j*33,140,5);
+  }else{
+   for(let j=0;j<3;j++){
+    const shelf=219-j*32;
+    for(let q=0;q<12;q++){
+     const u=22+q*11,h=9+stock()*13,C=pickc(stock,['#8c4833','#b8955c','#546d63','#ddc5a3','#40565c']);
+     rect(C,u,shelf-h,8,h);
+     if([0,1,8,13].includes(i)){rect(C,u+2,shelf-h-6,4,7);rect('#bca172',u+2,shelf-h-7,4,2)}
+     rect(lit?'#856047':'#efdbbc',u+1,shelf-h*.67,6,3);
+     rect('#21181677',u+6,shelf-h,2,h);
+    }
+    rect('#201a19',18,shelf,140,5);rect('#b68c56',18,shelf,140,1);
+   }
   }
+  rect('#231d18',174,87,58,109);rect(lit?'#c88338':'#a57650',178,91,50,101);
+  rect('#29212a',182,132,42,24);
+  g.fillStyle='#ffe8bb';g.font='bold 10px sans-serif';g.fillText('OUVERT',x+203,y+147,36);
   for(const q of [0,1,2]){
    g.fillStyle=lit?'#ffdf92':'#fde7b7';g.fillRect(x+28+q*45,y+83,28,4);
   }
-  g.fillStyle=lit?'#0009':'#28292a';g.fillRect(x+200,y+78,4,170);g.fillRect(x+18,y+118,140,5);
+  g.fillStyle=lit?'#0009':'#28292a';g.fillRect(x+200,y+78,4,54);g.fillRect(x+200,y+156,4,92);g.fillRect(x+18,y+118,140,5);
   g.fillRect(x+85,y+78,4,150);g.fillRect(x+172,y+200,62,5);
   if(!lit){g.fillStyle='#bedff433';g.beginPath();g.moveTo(x+19,y+80);g.lineTo(x+156,y+80);g.lineTo(x+19,y+182);g.fill()}
  })});
@@ -2714,12 +2751,37 @@ function building(x,z,w,d,h,sty,sides='nsew',o={}){const S=FAC[sty],c=o.c||(sty=
  }
  S.b.add(BOX,c,x,y0+H/2,z,0,0,0,w,H,d,(i,g)=>{const f=floor(i/6),u=g.attributes.uv;if(f===2||f===3)return[.002,.004];return[u.getX(i)*(f<2?fd:fw)/4,u.getY(i)*fh/4]});if(y0)st.box(x,.1,z,w-.1,3.55,d-.1,'#8d7f6e');
  for(const s of sides){const ns=s==='n'||s==='s',L=ns?w:d,ry={s:0,n:PI,e:PI/2,w:-PI/2}[s],nx=sin(ry),nz=cos(ry),D=(ns?d:w)/2,n=max(1,Math.round(L/5.2)),cw=L/n;st.box(x+nx*(D+.12),3.5,z+nz*(D+.12),ns?w+.3:.35,.28,ns?.35:d+.3,'#fff3df');
+  // Window sills and vertical piers cast real shadows at street level.
+  const bays=ns?fw:fd,bayWidth=L/bays;
+  for(let bay=0;bay<bays;bay++){
+   const along=(bay+.5)*bayWidth-L*.5;
+   const X=x+nx*D+nz*along,Z=z+nz*D-nx*along;
+   if(sty===2){
+    st.box(X-nz*bayWidth*.5,y0,Z+nx*bayWidth*.5,.13,H,.35,'#42525c',ry);
+   }else{
+    for(let j=0;j<min(3,fh);j++){
+     const y=y0+(j+(sty===0?.211:sty===1?.25:.156))*H/fh;
+     st.box(X+nx*.11,y,Z+nz*.11,bayWidth*(sty===1?.85:.56),.105,.33,'#e3d6bb',ry);
+    }
+   }
+  }
   for(let i=0;i<n;i++){const t=(i+.5)*cw-L/2,px=x+nx*(D+.06)+cos(ry)*t,pz=z+nz*(D+.06)-sin(ry)*t,k=floor(rand()*16);const trim=sty===2?'#253442':'#dfd2b9';
    const frame=(u,y,depth,W,H,D,C)=>st.box(px+nz*u+nx*depth,y,pz-nx*u+nz*depth,W,H,D,C,ry);
    frame(-cw*.49,.1,.055,.17,3.4,.27,trim);
    frame(cw*.147,.12,.04,.09,2.37,.14,'#372f2b');
    frame(-cw*.15,.12,.11,cw*.63,.29,.23,trim);
    frame(0,2.52,.08,cw,.09,.23,'#3a3934');
+   frame(cw*.41,.92,.08,.044,.49,.09,'#c19452');
+   if(i===0&&L>10){
+    const u=-cw*.39,X=px+nz*u+nx*.96,Z=pz-nx*u+nz*.96;
+    frame(u,4.02,.78,.065,.082,1.72,'#243037');
+    frame(u,2.87,.96,.11,1.1,1.12,'#243037');
+    for(const side of [-1,1]){
+     frame(u,3.95,.96+side*.32,.035,.09,.043,'#a38658');
+     const U=k%4*.25,V=.75-(k>>2)*.25;
+     blades.quad(X+side*nz*.063,3.42,Z-side*nx*.063,1.08,1.08,ry+side*PI/2,'#fff',U+.003,V+.003,U+.247,V+.247);
+    }
+   }
    shopB.quad(px,1.8,pz,cw-.12,3.4,ry,'#fff',(k%8)/8+.002,1-((k>>3)+1)/2+.004,(k%8+1)/8-.002,1-(k>>3)/2-.004);if(rand()<.55){const a=pick(AWN);for(let q=0;q<5;q++){frame((q-2)*cw*.18,2.18,1.22,cw*.18,.25,.055,q%2?'#fff6e6':a);st.box(px+nx*.6+cos(ry)*(q-2)*cw*.18,2.62,pz+nz*.6-sin(ry)*(q-2)*cw*.18,cw*.18,.07,1.35,q%2?'#fff6e6':a,ry,.32)}}}
   for(let f=1;f<fh;f++)if(rand()<(sty===2?.12:.6)){const cnt=ns?fw:fd;for(let i=0;i<cnt;i++)if(rand()<.42){const t=(i+.5)*L/cnt-L/2,px=x+nx*(D+.42)+cos(ry)*t,pz=z+nz*(D+.42)-sin(ry)*t,y=y0+f*H/fh+.25;st.box(px,y-.16,pz,L/cnt*.78,.16,.95,'#f7ead2',ry);rail(px+nx*.42,y+.85,pz+nz*.42,L/cnt*.78,ry);
     if(f<4&&gardenRandom()<.48){
@@ -3072,7 +3134,7 @@ for(const L of LEVELS){L.g=new T.Group();scene.add(L.g);L.m=L.spots.map(s=>{cons
  else if(s.k==='case'){const b=new Build();b.box(0,.1,0,1.9,.75,1.1,'#5a2a3a');b.box(0,.85,0,2,.08,1.2,'#d9a441');g.add(b.mesh(SHINY));dm=new T.Mesh(BOX,new T.MeshStandardMaterial({color:lin('#bfe8ff'),transparent:true,opacity:.28,roughness:.05,metalness:.2,envMapIntensity:2}));dm.scale.set(1.9,.55,1.1);dm.position.y=1.2;g.add(dm);const j=new Build(),q=['#ff5a8a','#6fe0ff','#fff3a8','#8affc0'];for(let i=0;i<7;i++)j.add(SPH,q[i%4],-.7+i*.23,1.0,(i%2?.18:-.18),0,0,0,.08,.08,.08);cash=[j.mesh(GLOW,false)];solid(s.x,s.z,1.9,1.1,1.2)}
  else if(s.k==='cash'){g.add(new Build().box(0,.1,0,2.4,.85,1.4,'#5b6470').mesh());cash=[0,1,2].map(i=>{const m=cashB('#3fae6a','#fff1dc');m.position.set(-.7+i*.7,.95,0);m.rotation.y=.2*i;m.scale.setScalar(.8);return m});solid(s.x,s.z,2.4,1.4,1.1)}
  for(const m of cash)g.add(m);g.position.set(s.x,0,s.z);if(s.k!=='truck')L.g.add(g);return{g,dm,cash}})}
-city.add(canopies.mesh(canopyMat),beds.mesh(new T.MeshBasicMaterial({map:glowTex,color:0,transparent:true,opacity:.34,depthWrite:false}),false));
+city.add(blades.mesh(bladeM,false),canopies.mesh(canopyMat),beds.mesh(new T.MeshBasicMaterial({map:glowTex,color:0,transparent:true,opacity:.34,depthWrite:false}),false));
 for(const b of FAC.map(f=>f.b.mesh(f.m)))city.add(b);city.add(st.mesh(),rails.mesh(RAILM),ao.mesh(AOM,false),shopB.mesh(SHOPM),fl.mesh(),lf.mesh(LEAF),fronds.mesh(frondM),gw.mesh(GLOW,false),pave.mesh(PAVE));{const m=pools.mesh(poolM,false);for(const c of m.children)c.renderOrder=1;city.add(m)}
 // the sewer, far away from the city
 const sewer=new T.Group();scene.add(sewer);
@@ -3205,7 +3267,7 @@ if(!PADONLY){
  const glints=new T.Points(lamps,haloMaterial);glints.renderOrder=3;city.add(glints);
 }
 for(const obj of [hemi,sun,torch,flash])obj.layers.enable(2);
-const mirrorSurfaces=new Set([...FAC.map(f=>f.m),SHOPM,GLOW]);
+const mirrorSurfaces=new Set([...FAC.map(f=>f.m),SHOPM,bladeM,GLOW]);
 city.traverse(o=>{if(mirrorSurfaces.has(o.material))o.layers.enable(2)});
 for(const group of Object.values(roofs))group.traverse(o=>{if(o.isMesh)o.layers.enable(2)});
 /* ---------- people: one skinned mesh each, with bending knees and elbows ---------- */
